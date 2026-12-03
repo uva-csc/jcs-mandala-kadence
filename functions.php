@@ -212,3 +212,24 @@ function custom_article_meta_tags() {
     }
 }
 add_action('wp_head', 'custom_article_meta_tags');
+
+/**
+ * Article Header (Kadence Element 17508) adds a ":" after main_article_title
+ * whenever there's a subtitle. Drop it if the title already ends in punctuation.
+ */
+add_filter( 'render_block_core/heading', function ( $html, $block ) {
+	// Only the heading that renders main_article_title.
+	if ( strpos( $block['innerHTML'] ?? '', 'acf_meta|main_article_title' ) === false ) {
+		return $html;
+	}
+
+	$title = trim( (string) get_post_meta( get_the_ID(), 'main_article_title', true ) );
+
+	// Ends in ? ! . : ; or …, allowing a closing quote or bracket after it.
+	if ( $title === '' || ! preg_match( '/[?!.:;…]["\'”’)\]]*$/u', $title ) ) {
+		return $html;
+	}
+
+	// Remove the colon right before </h1>.
+	return preg_replace( '/:\s*(<\/h1>)/', '$1', $html, 1 );
+}, 20, 2 );
