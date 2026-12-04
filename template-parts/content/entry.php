@@ -19,7 +19,6 @@ namespace Kadence;
 		do_action( 'kadence_loop_entry_thumbnail' );
 	?>
 	<div class="entry-content-wrap">
-			
 		<!-- Special Issue Custom Field -->
 		<?php if(get_field('issue_number')) {
     		echo '<p class="special-issues-number">Special Issue #' . get_field('issue_number') . '</p>';
@@ -43,7 +42,7 @@ namespace Kadence;
 
         <!-- Special Issue Collection Link -->
         <?php if(get_field('collection_link')) {
-            echo '<p class="special-issues-link"><a href="' . get_field('collection_link') . '">Read the issue.</a></p>';
+            echo '<p class="special-issues-link"><a href="' . get_permalink() . '">Read the issue.</a></p>';
         } ?>
 
     </div>

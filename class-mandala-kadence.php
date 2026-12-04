@@ -47,6 +47,7 @@ function get_mandala_site_url($asset_type='texts') {
 }
 
 function get_solr_record($uid) {
+    if (_is_dev_site()) { return null; } // Disabling SOLR call for mandala data on dev sites (dev & staging)
     $solr_url = _is_dev_site() ?
         'https://mandala-index-dev.internal.lib.virginia.edu/solr/kmassets/select' :
         'https://mandala-index.internal.lib.virginia.edu/solr/kmassets/select';
@@ -89,13 +90,14 @@ class MandalaKadence {
 
 	function __construct() {
 		// Custom Actions
-		add_action('after_setup_theme', array($this, 'init'));
+		add_action('wp_enqueue_scripts', array($this, 'init'));
         add_action('wp_head', array($this, 'mandala_update_header'));
         add_action('kadence_top_header', array($this, 'subsite_back_link'));
 		add_action('kadence_header', array($this, 'add_custom_data'));
 		add_action('get_template_part_template-parts/header/navigation', array($this, 'subsite_nav'));
 		add_action('before_kadence_logo_output', array($this, 'subsite_logo'));
 		add_action('kadence_footer_navigation', array($this, 'subsite_footer'));
+        add_action('mandala_contributor_content', array($this, 'contributor_content'));
         //add_action('kadence_hero_header', array($this, 'subsite_title'));
 
 		// Custom Filters
@@ -332,6 +334,13 @@ class MandalaKadence {
 	 */
 	public function update_body_class() {
         $extra_classes = array('loading'); # Add loading class to hide menu initially
+        // Add content type to body class
+        if ( is_singular() ) {
+            global $post;
+            if ( isset( $post->post_type ) ) {
+                $extra_classes[] = $post->post_type;
+            }
+        }
         // Adds specific classes to the body for subsites.
         if ($this->is_subsite()) {
             $extra_classes[] = 'subsite'; # start list with generic "subsite" class for body
@@ -374,6 +383,26 @@ class MandalaKadence {
 			echo "$prefels $menu $suffels";
 		}
 	}
+
+    /**
+     * Display a custom AFC type currents contributor
+     */
+    function contributor_content() {
+
+        $fields = array_merge(get_fields(), array('post_type' => get_post_type()));
+        $fields = array_filter($fields, function($value, $key) {
+            if (strpos($key, '_name') > 0) {
+                return false;
+            }
+            return !empty($value);
+        }, ARRAY_FILTER_USE_BOTH);
+
+        if ($fields['photo']) {
+            $image = $fields['photo'];
+            $fields['photo'] = '<img src="' . esc_url($image['url']) . '" alt="' . esc_attr($image['alt']) . '">';
+        }
+        get_template_part( 'template-parts/mandala/currents-contributor-content', null,  $fields);
+    }
 
     /**
      * Display a custom footer menu for a subsite
@@ -443,12 +472,14 @@ class MandalaKadence {
 		$val = get_post_meta($pid, $varname, true);
 		if (empty($val)) {
 			$thepost = get_post($pid);
-			if (!empty($thepost->post_parent)) {
-				$val = $this->get_ancestor_value($thepost->post_parent, $varname);
-			} elseif ($thepost->post_type == 'post') {
-                $blog_home_id = get_option( 'blog_homepage' );
-                if (!empty($blog_home_id)) {
-                    $val = $this->get_ancestor_value($blog_home_id, $varname);
+            if (!empty($thepost)) {
+                if (!empty($thepost->post_parent)) {
+                    $val = $this->get_ancestor_value($thepost->post_parent, $varname);
+                } elseif ($thepost->post_type == 'post') {
+                    $blog_home_id = get_option('blog_homepage');
+                    if (!empty($blog_home_id)) {
+                        $val = $this->get_ancestor_value($blog_home_id, $varname);
+                    }
                 }
             }
 		}
