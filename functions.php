@@ -6,6 +6,9 @@ require_once 'class-mandala-admin.php';
 /* Class to extend kadence to allow for subsite banners, menus, etc. */
 require_once 'class-mandala-kadence.php';
 
+/* Markdown-style italics/bold/underline/strikethrough in Article Keyword names */
+require_once 'keyword-markdown.php';
+
 // Create Shortcode to Display Special Issue Post Types
 function create_shortcode_issues_post_type(){
     $args = array(
